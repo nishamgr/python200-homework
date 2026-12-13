@@ -6,14 +6,21 @@ SELECT
     MAX(date) AS latest_date
 FROM weather_raw;
 
+-- Result:
+-- total_rows: 365
+-- earliest_date: 2023-01-01
+-- latest_date: 2023-12-31
 
 -- Query 2: Missing values
-SELECT COUNT(*) AS rows_with_missing,
+SELECT COUNT(*) AS rows_with_missing
 FROM weather_raw
 WHERE temperature_2m_max IS NULL
     OR temperature_2m_min IS NULL
     OR precipitation_sum IS NULL
     OR wind_speed_10m_max IS NULL;
+
+-- Result:
+-- rows_with_missing: 0
 
 
 -- Yes, my SQL results matched my Python results because both use the same weather_raw table.
