@@ -48,6 +48,11 @@ SYSTEM_PROMPT = (
 #I would split the response on ending punctuation (. ! ?) followed by a space or the end of the text, and check that the count is 2.
 #This avoids spitting decimals like 73.5 into seperate sentences.
 
+#When to use call_with_retry in a production pipeline:
+#I would use it when an API call fails for a short, temporary reason, like a timeout or too many requests. Waiting 2 seconds and trying again often works,
+#so I don't lose the record. I would not retry for problems like a wrong API key, because it would fail every time. If all attempts fail, it returns None
+#so the pipeline can keep going.
+
 #Q2) 
 import time
 import os
@@ -63,25 +68,23 @@ client = OpenAI()
 api_key = os.getenv("OPENAI_API_KEY")
 RESOURCES_DIR = Path("resources")
 
-def call_with_retry(fn, max_retries=3, delay=2):
+def call_with_retry(client, messages, max_retries=3):
     for attempt in range(max_retries):
         try:
-            return fn()                       
+            return client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=messages,
+                max_tokens=100,
+            )
         except Exception as e:
             print(f"  Attempt {attempt + 1} failed: {e}")
             if attempt < max_retries - 1:
-                time.sleep(delay * (2 ** attempt))   
-    return None  
+                time.sleep(2)        #2-second wait between attempts
+    return None
 
 messages = [{"role": "user", "content": "Say hello in one sentence."}]
 
-response = call_with_retry(
-    lambda: client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=messages,
-        max_tokens=50,
-    )
-)
+response = call_with_retry(client, messages)
 
 if response is None:
     print("All attempts failed.")
