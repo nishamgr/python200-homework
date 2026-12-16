@@ -192,3 +192,6 @@ if __name__ == "__main__":
 #probably agree and sound sure.
 #3 -> With 50,000 records, my main concern would be latency, because I call the API one record at a time and 365 already took a few minutes. I would send several
 #calls at once and save to the database in small groups instead of all at the end.
+
+# Project Video
+#[watch my project 8 walkthrough](https://youtu.be/559axXyn3l0)
