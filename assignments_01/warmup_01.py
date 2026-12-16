@@ -47,6 +47,8 @@ print(california.average())
 print(california.hottest())
 print(charlotte)
 print(Thermometer("Nowhere"))
+print([charlotte, Thermometer("Nowhere")])
+
 
 # Q3)
 class TemperatureAlert:  
@@ -101,18 +103,39 @@ except FrozenInstanceError as e:
 
 print(station_a == station_b)
 
+#Result is True. @dataclass generates an __eq__ that compares all the fields, so two different objects with identical field values count as equal.
+#With the original hand-written class (no __eq__), == falls back to identity (are they the very same object?), so this would have printed False.
+
+#A set built from three Stations, two of them identical
+station_c = Station(13, "Mia", 10.50, 60.25, 120)
+station_set = {station_a, station_b, station_c}
+print(len(station_set))  # 2
+#frozen=True does more than block changes: with eq=True it also makes dataclass generate __hash__, so instances are hashable and can go in sets or be dict keys. Because the
+#fields can't change, the hash can't change. That is why the duplicate collapsed above.
+
 # Q3)
 @dataclass 
 class StationBatch:
     """ group of weather station in one region"""
     region: str
-    Stations: list[Station] = field(default_factory=list)
-
+    stations: list[Station] = field(default_factory=list)
+    
     def add(self, station: Station) -> None:
         """add a station to the batch"""
-        self.station.append(station) 
+        self.stations.append(station)
+        
     def highest(self) -> Station | None:
         """ Returns the station with the highest elevation, or None if empty"""
+        
+        if not self.stations:
+            return None
+        return max(self.stations, key=lambda s: s.elevation)
+    
+batch = StationBatch("Bay Area")
+print(batch.highest()) 
+batch.add(station_a)
+batch.add(station_c)
+print(batch.highest()) 
 
 #ErrorMessage with station: list[Station] = []
 #ValueError: mutable default <class 'list'> for field Stations is not allowed: use default_factory
@@ -182,6 +205,13 @@ try:
 except ValidationError as e:
     print("Failure 3: can't be a number")
     print(e)
+    
+#Coercion demo: temperature_c given as a string, humidity given as an int
+coerced = Reading(station_id="B12", timestamp="2026-10-15T22:24:00", temperature_c="21.5", humidity=40)
+print(coerced)
+print(type(coerced.temperature_c), type(coerced.humidity))
+#Coercion rule: in Pydantic's default (lax) mode, if a value can be sensibly converted to the declared type, Pydantic converts it instead of rejecting it. The string "21.5" becomes the
+#float 21.5, and the int 40 becomes the float 40.0. A string like "very humid" can't be converted, so it fails (Failure 3)
 
 # Q3) several errors at once
 try: 
@@ -242,6 +272,9 @@ def test_mean_values(values, expected, reason):
     #the logic is written once; less repetition, fewer places for typos
     #each casse still runs and reports pass and fail seperatly, and adding new case is just one new line in the table.
     assert mean(values) == pytest.approx(expected), reason
+    
+#pasted summary lines from: pytest warmup_01.py
+#============================================================== 7 passed in 0.28s ==============================================================
 
 # Q4)
 #def test_celsius_to_fahrenheit():
