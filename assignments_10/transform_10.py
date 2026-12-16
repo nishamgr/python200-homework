@@ -19,11 +19,11 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 print("Client created OK")
 
-#load mdoel and features list
-clf = joblib.load("models/weather_classifier.pkl")
-with open("models/weather_classifier_metadata.json") as f:
-    metadata = json.load(f)
-FEATURES = metadata["features"]
+#checks import path
+from weather_model import WeatherClassifier 
+
+#checls constructor
+classifier = WeatherClassifier("models/weather_classifier.pkl")                 
 
 #1: Incremental Read
 def fetch_all(table, columns="*", page_size=1000):
@@ -61,19 +61,17 @@ def classify(to_process):
     if not to_process:
         print("Nothing to classify.")
         return []
-    df = pd.DataFrame(to_process)
-    X = df[FEATURES]
-    predictions = clf.predict(X)
-    probabilities = clf.predict_proba(X)[:, 1]
-
+    #checks input types
+    predictions = classifier.predict(to_process)
+    #print("LABEL CHECK:", [(p.label, type(p.label).__name__, p.probability) for p in predictions])
     enrichment_records = [
         {
-            "date": to_process[i]["date"],
-            "good_for_running": bool(predictions[i]),
-            "confidence": round(float(probabilities[i]), 4),
+            "date": row["date"],
+            "good_for_running": bool(pred.label),
+            "confidence": round(float(pred.probability), 4),
             "llm_summary": None,
         }
-        for i in range(len(to_process))
+        for row, pred in zip(to_process, predictions)
     ]   
     #summary of predictions
     good = sum(r["good_for_running"] for r in enrichment_records)
