@@ -58,18 +58,12 @@ def log_enrichment_upsert(enrichment_records: list):
     logger.info(f"Upserted {len(enrichment_records)} enrichment records")
 
 #Q4)
-#I would open Prefect at http://localhost:4200 and go to Flow Runs.
-#I would click on the failed flow run and then click on the failed 'transform' task to check its Logs tab.
+#The incremental check looks at weather_enriched and finds which dates are already there, then skips them. So each run only processes dates that are
+#new. This helps with idempotency because running the pipeline once or ten times gives the same result in the database, and if the pipeline crashes
+# halfway, a re-run picks up where it left off instead of starting over.
 
-#I would look for:
-#- The error message explaining what went wrong.
-#- The line of code where the error happened.
-#- How long the task ran before it failed.
-#- Any messages printed before the error, such as "Processed 50/200".
-#- The inputs and settings used by the task.
-
-#The 'load_enriched' task did not run because the 'transform' task failed.
-
-#The 'extract' and 'load_raw' tasks are Completed, which means the raw data was successfully saved to the database.
-
-#After finding and fixing the problem, I can run the pipeline again. The upsert and incremental check help prevent duplicate records and unnecessary processing.
+#If I removed the check and ran the ML and LLM steps on all 365 records every time:
+#- Cost: I would pay for 365 OpenAI API calls on every run, even though I already have those answers.
+#- Time: the pipeline would be much slower, because calling the LLM for 365 records takes minutes. A daily schedule would waste that time every day.
+#- Data correctness: the LLM can give a different sentence each time, so my old recommendations would be overwritten with new text, and enriched_at
+#would change for old rows. If the API failed partway, good rows could also be overwritten with the fallback text "Recommendation unavailable."
