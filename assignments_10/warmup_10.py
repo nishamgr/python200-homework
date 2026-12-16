@@ -63,23 +63,25 @@ client = OpenAI()
 api_key = os.getenv("OPENAI_API_KEY")
 RESOURCES_DIR = Path("resources")
 
-def call_with_retry(client, messages, max_retries=3):
-    #loop so that func can try more than once
-    for attempt in range(max_retries + 1):
+def call_with_retry(fn, max_retries=3, delay=2):
+    for attempt in range(max_retries):
         try:
-            return client.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=messages,
-                max_tokens=100 
-        )
+            return fn()                       
         except Exception as e:
-            print(f"Attempt {attempt +1} failed: {e}")
-            time.sleep(2)
-    return call_with_retry
+            print(f"  Attempt {attempt + 1} failed: {e}")
+            if attempt < max_retries - 1:
+                time.sleep(delay * (2 ** attempt))   
+    return None  
 
 messages = [{"role": "user", "content": "Say hello in one sentence."}]
 
-response = call_with_retry(client, messages)
+response = call_with_retry(
+    lambda: client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=messages,
+        max_tokens=50,
+    )
+)
 
 if response is None:
     print("All attempts failed.")

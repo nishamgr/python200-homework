@@ -80,6 +80,7 @@ def classify(to_process):
     confs = [r["confidence"] for r in enrichment_records]
     print(f"Classified good for running: {good} of {len(enrichment_records)}")
     print(f"Confidence range: {min(confs):.2f} to {max(confs):.2f}")
+    return enrichment_records
 
 #3:  LLM Transform
 #prompt
