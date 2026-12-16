@@ -148,7 +148,7 @@ print(batch.highest())
 class Reading(BaseModel):
     station_id: str = Field(min_length=3)
     timestamp: str
-    temperature_c: float = Field(ge=-90, le=90)
+    temperature_c: float = Field(ge=-90, le=60)
     humidity: float = Field(ge=0, le=100)
     
 # Q4) rejects any readigs where humidity = 0.0 & temp_c < -40
@@ -220,6 +220,9 @@ except ValidationError as e:
     print(f"{e.error_count()} problems found")
     for err in e.errors():
         print(f"field={err['loc']} type={err['type']} msg={err['msg']}")
+
+#Three errors were reported-> station_id is too short, timestamp is missing, and temperature_c ("Twenty-five") isn't a number. Reporting all of them at once is more
+#useful than stopping at the first because I can fix every problem in one pass, instead of fixing one, re-running, and discovering the next one each time.
 
 # --- pytest ---
 # Q3)
